@@ -1021,25 +1021,12 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         
         self.controllerInteraction.chatIsRotated = historyNodeRotated
         
-        var displayAdPeer: PeerId?
         var tag: MessageTags?
-        if !isChatPreview {
-            switch subject {
-            case let .tag(tagValue):
-                tag = tagValue
-            case .none, .message:
-                if case let .peer(peerId) = chatLocation {
-                    displayAdPeer = peerId
-                }
-            default:
-                break
-            }
+        if !isChatPreview, case let .tag(tagValue) = subject {
+            tag = tagValue
         }
-        if let displayAdPeer {
-            self.adMessagesContext = context.engine.messages.adMessages(peerId: displayAdPeer, activateManually: true)
-        } else {
-            self.adMessagesContext = nil
-        }
+        // Xgarm does not request or display sponsored messages in chat histories.
+        self.adMessagesContext = nil
 
         var getMessageTransitionNode: (() -> ChatMessageTransitionNodeImpl?)?
         self.historyNode = ChatHistoryListNodeImpl(context: context, updatedPresentationData: controller?.updatedPresentationData ?? (context.sharedContext.currentPresentationData.with({ $0 }), context.sharedContext.presentationData), chatLocation: chatLocation, chatLocationContextHolder: chatLocationContextHolder, adMessagesContext: self.adMessagesContext, tag: tag.flatMap { .tag($0) }, source: source, subject: subject, controllerInteraction: controllerInteraction, selectedMessages: self.selectedMessagesPromise.get(), rotated: historyNodeRotated, forcesCoreListBackend: ChatControllerNode.historyForcesCoreListBackend(chatPresentationInterfaceState.mode), isChatPreview: isChatPreview, messageTransitionNode: {

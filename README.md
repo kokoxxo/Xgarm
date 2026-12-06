@@ -1,3 +1,11 @@
+# Xgarm
+
+基于 Telegram 官方开源 iOS 客户端的第三方应用，首版使用 Xgarm 名称和主图标，并关闭聊天、News 与搜索中的赞助内容入口。
+
+查看 [Xgarm 中文构建说明](XGARM_BUILD.md)，在仓库的 **Actions → Build Xgarm IPA** 打包。开始前需添加自己的 `TELEGRAM_API_ID` 和 `TELEGRAM_API_HASH` 仓库密钥；成功后的 IPA 可在运行页面的 Artifacts 下载，安装前需要自行签名。
+
+以下保留上游源码构建说明及要求。
+
 # Telegram iOS Source Code Compilation Guide
 
 We welcome all developers to use our API and source code to create applications on our platform.

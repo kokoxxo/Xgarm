@@ -22,8 +22,8 @@
             }
           ],
           "glass" : true,
-          "image-name" : "Plane.svg",
-          "name" : "Plane",
+          "image-name" : "Xgarm.svg",
+          "name" : "Xgarm",
           "position-specializations" : [
             {
               "idiom" : "watchOS",

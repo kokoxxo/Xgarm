@@ -145,6 +145,11 @@ class BazelCommandLine:
     def set_disable_provisioning_profiles(self):
         self.disable_provisioning_profiles = True
 
+    def set_unsigned(self):
+        # A device archive for later signing: neither profiles nor a signing identity are used.
+        self.set_disable_provisioning_profiles()
+        self.common_build_args += ['--features=disable_legacy_signing']
+
     def set_profile_swift(self, value):
         self.profile_swift = value
 
@@ -421,6 +426,9 @@ def clean(bazel, arguments):
 
 
 def resolve_codesigning(arguments, base_path, build_configuration, provisioning_profiles_path, additional_codesigning_output_path) -> ResolvedCodesigningData:
+    if getattr(arguments, 'unsigned', False):
+        return ResolvedCodesigningData(aps_environment='', use_xcode_managed_codesigning=False)
+
     profile_source = None
     if arguments.gitCodesigningRepository is not None:
         password = os.getenv('TELEGRAM_CODESIGNING_GIT_PASSWORD')
@@ -651,6 +659,10 @@ def build(bazel, arguments):
     )
 
     bazel_command_line.set_configuration(arguments.configuration)
+    if arguments.unsigned:
+        if arguments.embedWatchApp:
+            raise ValueError('--unsigned does not support --embedWatchApp')
+        bazel_command_line.set_unsigned()
     if arguments.embedWatchApp:
         if arguments.configuration in ('debug_arm64', 'release_arm64'):
             if arguments.watchApiId is None or arguments.watchApiHash is None:
@@ -864,7 +876,7 @@ def add_vm_lock_arguments(current_parser):
     )
 
 
-def add_codesigning_common_arguments(current_parser: argparse.ArgumentParser):
+def add_codesigning_common_arguments(current_parser: argparse.ArgumentParser, allow_unsigned=False):
     configuration_group = current_parser.add_mutually_exclusive_group(required=True)
     configuration_group.add_argument(
         '--configurationPath',
@@ -876,6 +888,12 @@ def add_codesigning_common_arguments(current_parser: argparse.ArgumentParser):
     )
 
     codesigning_group = current_parser.add_mutually_exclusive_group(required=True)
+    if allow_unsigned:
+        codesigning_group.add_argument(
+            '--unsigned',
+            action='store_true',
+            help='Build an archive without signing or provisioning profiles. It must be signed before installation.'
+        )
     codesigning_group.add_argument(
         '--gitCodesigningRepository',
         help='''
@@ -926,8 +944,8 @@ def add_codesigning_common_arguments(current_parser: argparse.ArgumentParser):
     )
 
 
-def add_project_and_build_common_arguments(current_parser: argparse.ArgumentParser):
-    add_codesigning_common_arguments(current_parser=current_parser)
+def add_project_and_build_common_arguments(current_parser: argparse.ArgumentParser, allow_unsigned=False):
+    add_codesigning_common_arguments(current_parser=current_parser, allow_unsigned=allow_unsigned)
 
 
 if __name__ == '__main__':
@@ -1093,7 +1111,7 @@ if __name__ == '__main__':
         help='Build number.',
         metavar='number'
     )
-    add_project_and_build_common_arguments(buildParser)
+    add_project_and_build_common_arguments(buildParser, allow_unsigned=True)
     buildParser.add_argument(
         '--configuration',
         choices=[
